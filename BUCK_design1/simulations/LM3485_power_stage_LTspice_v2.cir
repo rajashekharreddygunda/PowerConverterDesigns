@@ -1,0 +1,50 @@
+* LM3485 POWER-STAGE LEARNING MODEL - LTspice netlist
+* This is an OPEN-LOOP, fixed-frequency buck power-stage model.
+* It is NOT a complete LM3485 controller model.
+* Nominal test point only: VIN=12V, VOUT target=5V, IOUT=0.8A.
+* The controller is replaced by a PULSE source to study switching waveforms.
+*
+* To use: LTspice > File > Open > select this .cir file > open as SPICE netlist
+* > Run. If LTspice opens it in the text editor, use Simulate > Run.
+*
+.param VIN=12
+.param FSW=400k
+.param DUTY=0.44076
+.param PERIOD={1/FSW}
+.param TON={DUTY/FSW}
+
+* Input source and input capacitor (with simple ESR)
+V1 VIN 0 {VIN}
+RCIN VIN CIN_INT 50m
+CIN CIN_INT 0 22u
+
+* P-channel MOSFET represented by a voltage-controlled switch.
+* VDRV makes V(GATE)-V(VIN) = 0V when OFF and -5V when ON.
+VDRV GATE VIN PULSE(0 -5 0 20n 20n {TON} {PERIOD})
+S1 SW VIN VIN GATE SWMOD
+.model SWMOD SW(Ron=0.038 Roff=1Meg Vt=2.5 Vh=0.2)
+
+* Approximate Schottky catch diode: anode=GND, cathode=SW
+D1 0 SW DSS34
+.model DSS34 D(Is=2u Rs=0.035 N=1.08 Cjo=250p M=0.33 Vj=0.45 BV=40 Ibv=10u)
+
+* Inductor and winding resistance
+L1 SW L_INT 22u
+RL1 L_INT VOUT 69m
+
+* Output capacitor and illustrative ESR
+RCOUT VOUT COUT_INT 32m
+COUT COUT_INT 0 2.2u
+
+* 800mA nominal load at 5V
+RLOAD VOUT 0 6.25
+
+* Feedback divider is included for schematic study only.
+* It does NOT control the switch in this open-loop model.
+R1 VOUT FB 36.3k
+R2 FB 0 12k
+CFF VOUT FB 100p
+
+.tran 0 1m 0 20n
+.options plotwinsize=0
+.end
